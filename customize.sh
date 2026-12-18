@@ -79,7 +79,12 @@ case "$DEVICE_MODEL" in
 esac
 
 if [ "$THERMO_SUPPORT" = "true" ]; then
-    APP_DATA="/data/data/com.google.android.apps.pixel.health"
+    APP_PKG="com.google.android.apps.pixel.health"
+    APP_DATA=$(dumpsys package "$APP_PKG" 2>/dev/null | grep -m1 "dataDir=" | sed 's/.*dataDir=//;s/ .*//')
+    [ -z "$APP_DATA" ] && APP_DATA="/data/data/$APP_PKG"
+    [ ! -d "$APP_DATA" ] && APP_DATA="/data_mirror/data_de/null/0/$APP_PKG"
+    [ ! -d "$APP_DATA" ] && APP_DATA="/data_mirror/data_ce/null/0/$APP_PKG"
+    ui_print "- Thermometer dataDir: $APP_DATA"
     if [ -d "$APP_DATA" ]; then
         if ask_user "Enable Body Temperature in Pixel Thermometer?"; then
             THERMO_DIR="$APP_DATA/shared_prefs"
@@ -89,8 +94,12 @@ if [ "$THERMO_SUPPORT" = "true" ]; then
             if [ -f "$TMPDIR/thermometer/thermometer.xml" ]; then
                 cp -af "$TMPDIR/thermometer/thermometer.xml" "$THERMO_DIR/"
                 
-                USER_ID=$(stat -c '%u' "$APP_DATA")
-                GROUP_ID=$(stat -c '%g' "$APP_DATA")
+                USER_ID=$(stat -c '%u' "$APP_DATA" 2>/dev/null)
+                GROUP_ID=$(stat -c '%g' "$APP_DATA" 2>/dev/null)
+                if [ -z "$USER_ID" ] || [ "$USER_ID" = "0" ]; then
+                    USER_ID=$(dumpsys package "$APP_PKG" 2>/dev/null | grep -m1 "appId=" | sed 's/.*appId=//;s/ .*//')
+                    GROUP_ID="$USER_ID"
+                fi
 
                 chown -R $USER_ID:$GROUP_ID "$THERMO_DIR"
                 chmod 771 "$THERMO_DIR"
@@ -98,7 +107,7 @@ if [ "$THERMO_SUPPORT" = "true" ]; then
         
 				chcon --reference="$APP_DATA" "$THERMO_DIR/thermometer.xml" 2>/dev/null  
                 
-                am force-stop com.google.android.apps.pixel.health
+                am force-stop "$APP_PKG"
                 ui_print "- Thermometer fix installed."
 				ui_print " "
             else
@@ -107,12 +116,17 @@ if [ "$THERMO_SUPPORT" = "true" ]; then
             fi
         fi
     else 
-        ui_print "- Pixel Thermometer app not found. Skipping."
+        ui_print "- Pixel Thermometer app data not found. Skipping."
 		ui_print " "
     fi
 fi
 
-APP_DATA_GBOARD="/data/data/com.google.android.inputmethod.latin"
+GBOARD_PKG="com.google.android.inputmethod.latin"
+APP_DATA_GBOARD=$(dumpsys package "$GBOARD_PKG" 2>/dev/null | grep -m1 "dataDir=" | sed 's/.*dataDir=//;s/ .*//')
+[ -z "$APP_DATA_GBOARD" ] && APP_DATA_GBOARD="/data/data/$GBOARD_PKG"
+[ ! -d "$APP_DATA_GBOARD" ] && APP_DATA_GBOARD="/data_mirror/data_de/null/0/$GBOARD_PKG"
+[ ! -d "$APP_DATA_GBOARD" ] && APP_DATA_GBOARD="/data_mirror/data_ce/null/0/$GBOARD_PKG"
+ui_print "- Gboard dataDir: $APP_DATA_GBOARD"
 if [ -d "$APP_DATA_GBOARD" ]; then
     if ask_user "Enable AI features in Gboard?"; then
         GBOARD_DIR="$APP_DATA_GBOARD/files/datastore"
@@ -122,15 +136,19 @@ if [ -d "$APP_DATA_GBOARD" ]; then
         if [ -f "$TMPDIR/gboard/flags_jetpack_data_store.pb" ]; then
             cp -af "$TMPDIR/gboard/flags_jetpack_data_store.pb" "$GBOARD_DIR/"
             
-            USER_ID=$(stat -c '%u' "$APP_DATA_GBOARD")
-            GROUP_ID=$(stat -c '%g' "$APP_DATA_GBOARD")
+            USER_ID=$(stat -c '%u' "$APP_DATA_GBOARD" 2>/dev/null)
+            GROUP_ID=$(stat -c '%g' "$APP_DATA_GBOARD" 2>/dev/null)
+            if [ -z "$USER_ID" ] || [ "$USER_ID" = "0" ]; then
+                USER_ID=$(dumpsys package "$GBOARD_PKG" 2>/dev/null | grep -m1 "appId=" | sed 's/.*appId=//;s/ .*//')
+                GROUP_ID="$USER_ID"
+            fi
 
             chown -R $USER_ID:$GROUP_ID "$GBOARD_DIR"
             chmod 660 "$GBOARD_DIR/flags_jetpack_data_store.pb"
         
 			chcon --reference="$APP_DATA_GBOARD" "$GBOARD_DIR/flags_jetpack_data_store.pb" 2>/dev/null    
 			
-            am force-stop com.google.android.inputmethod.latin
+            am force-stop "$GBOARD_PKG"
             ui_print "- Gboard fix installed."
 			ui_print " "
         else
@@ -139,7 +157,7 @@ if [ -d "$APP_DATA_GBOARD" ]; then
         fi
     fi
 else
-    ui_print "- Gboard not found. Skipping."
+    ui_print "- Gboard data not found. Skipping."
 fi
 
 ui_print "- VoLTE fix installed."
