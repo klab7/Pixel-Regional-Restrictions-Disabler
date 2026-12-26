@@ -56,7 +56,7 @@ if [ -n "$SUB_FOLDER" ]; then
     if [ -d "$TMPDIR/uwb/$SUB_FOLDER" ]; then
         cp -af "$TMPDIR/uwb/$SUB_FOLDER/." "$DEST_DIR/"
         
-        set_perm_recursive "$DEST_DIR" 0 0 0755 0644
+        set_perm_recursive "$DEST_DIR" 0 0 0755 0644 u:object_r:vendor_configs_file:s0
         ui_print "- UWB fix installed."
 		ui_print " "
     else
